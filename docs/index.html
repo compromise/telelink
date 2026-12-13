@@ -35,7 +35,7 @@ input{flex:1;min-width:130px}
 <body>
 <header>
 <h1>TeleLink 节点</h1>
-<div class="sub">自动搜寻 VPNGate 节点 · 电信亲和打分 · 导出 .ovpn 到 OpenVPN Connect<br>添加到主屏幕后像 App 一样长期用，不用签名、不过期。</div>
+<div class="sub">自动搜寻 VPNGate 节点 · 电信亲和打分 · 导出 .ovpn / Clash(mihomo) 配置<br>小火箭/v2rayN 不支持 OpenVPN 协议，无法直接导入；Clash Meta/mihomo 新版支持。添加到主屏幕长期用，不用签名、不过期。</div>
 <div class="row">
 <button class="primary" id="refresh">↻ 刷新节点</button>
 <select id="country"><option value="">全部国家</option></select>
@@ -148,6 +148,7 @@ function render(){
   '<div class="meta">'+esc(n.ip)+" · 会话 "+n.sessions+" · "+esc(n.op)+"</div></div>"+
   '<div class="score">'+n.score+"<small>分</small></div></div>"+
   '<div class="actions"><button class="primary" onclick="exportOvpn('+idx+')">导出 .ovpn</button>'+
+  '<button onclick="exportClash('+idx+')">导出 Clash</button>'+
   '<button onclick="copyOvpn('+idx+')">复制配置</button></div></div>'}).join("")
   ||'<div class="card">没有符合条件的节点。</div>';
 }
@@ -162,6 +163,34 @@ async function exportOvpn(i){
  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 }
 async function copyOvpn(i){try{await navigator.clipboard.writeText(atob(nodes[i].b64));$("status").textContent="配置已复制。"}catch(e){$("status").textContent="复制失败，请用导出。"}}
+function ovpnBlock(text,tag){const m=text.match(new RegExp("<"+tag+">([\\s\\S]*?)</"+tag+">"));return m?m[1].trim():""}
+function yamlBlock(indent,text){return text.split(/\r?\n/).map(l=>indent+l).join("\n")}
+function buildClashYaml(n){
+ const text=atob(n.b64);let server=n.ip,port=n.port,proto=n.proto.toLowerCase(),cipher="",auth="";
+ for(const l of text.split(/\r?\n/)){const p=l.trim().split(/\s+/);
+  if(p[0]==="remote"&&p[1]){server=p[1];if(p[2])port=+p[2]}
+  if(p[0]==="proto"&&p[1])proto=p[1].toLowerCase().includes("udp")?"udp":"tcp";
+  if(p[0]==="cipher"&&p[1])cipher=p[1];
+  if(p[0]==="auth"&&p[1])auth=p[1];}
+ const name="TeleLink-"+n.cc+"-"+server+"-"+port;
+ let y="mixed-port: 7890\nmode: rule\nlog-level: info\nproxies:\n  - name: \""+name+"\"\n    type: openvpn\n    server: "+server+"\n    port: "+port+"\n    proto: "+proto+"\n"+(/^auth-user-pass/m.test(text)?"    username: vpn\n    password: vpn\n":"")+"    udp: "+(proto==="udp")+"\n";
+ if(cipher)y+="    cipher: "+cipher+"\n";
+ if(auth)y+="    auth: "+auth+"\n";
+ for(const [tag,key] of [["ca","ca"],["cert","cert"],["key","key"],["tls-auth","tls-auth"],["tls-crypt","tls-crypt"]]){
+  const b=ovpnBlock(text,tag); if(b)y+="    "+key+": |\n"+yamlBlock("      ",b)+"\n";}
+ y+="proxy-groups:\n  - name: TeleLink\n    type: select\n    proxies: [\""+name+"\", DIRECT]\nrules:\n  - MATCH,TeleLink\n";
+ return y;
+}
+async function exportClash(i){
+ const n=nodes[i],text=buildClashYaml(n),name="telelink-"+n.cc+"-"+n.ip.replace(/:/g,"-")+"-"+n.port+".yaml";
+ const file=new File([text],name,{type:"text/yaml"});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){
+  try{await navigator.share({files:[file],title:name});return}catch(e){if(e.name==="AbortError")return}
+ }
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"text/yaml"}));a.download=name;a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+ $("status").textContent="Clash 配置已导出：用 Clash Meta/mihomo 新版导入（小火箭/v2rayN 不支持 OpenVPN）。";
+}
 $("refresh").onclick=load;
 ["country","proto","q"].forEach(id=>$(id).addEventListener("input",render));
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredPrompt=e;showInstall()});
