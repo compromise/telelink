@@ -35,7 +35,7 @@ input{flex:1;min-width:130px}
 <body>
 <header>
 <h1>TeleLink 节点</h1>
-<div class="sub">自动搜寻 VPNGate 节点 · 电信亲和打分 · 导出 .ovpn / Clash(mihomo) 配置<br>小火箭/v2rayN 不支持 OpenVPN 协议，无法直接导入；Clash Meta/mihomo 新版支持。添加到主屏幕长期用，不用签名、不过期。</div>
+<div class="sub">自动搜寻 VPNGate 节点 · 电信亲和打分 · 导出 .ovpn / Clash(mihomo) 配置<br>VPNGate 是 OpenVPN，小火箭/v2rayN 不支持；URnetwork 节点是 HTTP/SOCKS5/WireGuard，可直接导入小火箭/v2rayN（见下方转换器）。添加到主屏幕长期用，不用签名、不过期。</div>
 <div class="row">
 <button class="primary" id="refresh">↻ 刷新节点</button>
 <select id="country"><option value="">全部国家</option></select>
@@ -45,6 +45,14 @@ input{flex:1;min-width:130px}
 <div id="status">正在自动搜寻…</div>
 </header>
 <div id="install"></div>
+<section class="card">
+<b>URnetwork → 小火箭 / v2rayN</b>
+<div class="meta">UR 官方 API 不允许网页跨域调用，网页版不能替你登录拉节点；在安卓版 TeleLink 里登录 UR 生成节点后点「复制小火箭 / v2rayN 导入链接」，或把 UR 代理信息填这里本地生成（不上传）。</div>
+<div class="row"><input id="urHost" placeholder="proxy_host，如 by-xx.bringyour.com"><input id="urToken" placeholder="auth_token"></div>
+<div class="row"><input id="urHttp" inputmode="numeric" placeholder="HTTP 端口"><input id="urSocks" inputmode="numeric" placeholder="SOCKS 端口(可空)"><input id="urName" placeholder="名称，如 UR-日本"></div>
+<div class="actions"><button class="primary" onclick="urLinks()">生成导入链接</button></div>
+<div class="meta" id="urOut" style="white-space:pre-wrap"></div>
+</section>
 <main id="list"></main>
 <p class="warn">注意：节点由志愿者提供，流量经其服务器，不要登录重要账号、不要传敏感资料。网页版无法做本机 TCP 探活，分数按节点上报的延迟/速度与地区、端口计算，仅供排序参考；连不上就换下一个。</p>
 <script>
@@ -190,6 +198,18 @@ async function exportClash(i){
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"text/yaml"}));a.download=name;a.click();
  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
  $("status").textContent="Clash 配置已导出：用 Clash Meta/mihomo 新版导入（小火箭/v2rayN 不支持 OpenVPN）。";
+}
+function buildUrLinks(host,token,httpPort,socksPort,name){
+ const label=encodeURIComponent(name||"URnetwork"),out=[];
+ if(host&&token&&+httpPort>0)out.push("http://"+token+"@"+host+":"+httpPort+"#"+label);
+ if(host&&token&&+socksPort>0)out.push("socks5://"+token+"@"+host+":"+socksPort+"#"+label);
+ return out;
+}
+async function urLinks(){
+ const links=buildUrLinks($("urHost").value.trim(),$("urToken").value.trim(),$("urHttp").value.trim(),$("urSocks").value.trim(),$("urName").value.trim());
+ if(!links.length){$("urOut").textContent="请填 proxy_host、auth_token 和至少一个端口。";return}
+ $("urOut").textContent=links.join("\n")+"\n复制后：小火箭打开即识别剪贴板导入；v2rayN 用「从剪贴板导入分享链接」。";
+ try{await navigator.clipboard.writeText(links.join("\n"));$("status").textContent="UR 导入链接已复制。"}catch(e){}
 }
 $("refresh").onclick=load;
 ["country","proto","q"].forEach(id=>$(id).addEventListener("input",render));
