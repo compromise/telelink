@@ -1,0 +1,35 @@
+# XcodeGen spec — CI generates TeleLink.xcodeproj from this, no Mac needed locally.
+# Regenerate manually:  brew install xcodegen && xcodegen generate
+name: TeleLink
+options:
+  bundleIdPrefix: com.compromise
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  TeleLink:
+    type: application
+    platform: iOS
+    sources:
+      - TeleLink
+    info:
+      path: TeleLink/Info.plist
+      properties:
+        CFBundleDisplayName: TeleLink
+        UILaunchStoryboardName: ""
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.compromise.telelink
+        TARGETED_DEVICE_FAMILY: "1"
+        # Unsigned build for SideStore/AltStore re-signing on device.
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGN_IDENTITY: ""
