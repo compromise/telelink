@@ -49,11 +49,14 @@ input{flex:1;min-width:130px}
 <p class="warn">注意：节点由志愿者提供，流量经其服务器，不要登录重要账号、不要传敏感资料。网页版无法做本机 TCP 探活，分数按节点上报的延迟/速度与地区、端口计算，仅供排序参考；连不上就换下一个。</p>
 <script>
 const SOURCES=[
+ "https://jsd.onmicrosoft.cn/gh/GeorgeXie2333/vpngate-list-mirror@latest/data/vpngate.csv",
+ "https://cdn.jsdmirror.com/gh/GeorgeXie2333/vpngate-list-mirror@latest/data/vpngate.csv",
+ "https://testingcf.jsdelivr.net/gh/GeorgeXie2333/vpngate-list-mirror@latest/data/vpngate.csv",
  "https://cdn.jsdelivr.net/gh/GeorgeXie2333/vpngate-list-mirror@latest/data/vpngate.csv",
  "https://fastly.jsdelivr.net/gh/GeorgeXie2333/vpngate-list-mirror@latest/data/vpngate.csv",
- "https://gcore.jsdelivr.net/gh/GeorgeXie2333/vpngate-list-mirror@latest/data/vpngate.csv",
- "https://www.vpngate.net/api/iphone/",
- "https://download.vpngate.jp/api/iphone/"
+ "https://raw.githubusercontent.com/GeorgeXie2333/vpngate-list-mirror/main/data/vpngate.csv",
+ "https://cdn.jsdelivr.net/gh/fdciabdul/Vpngate-Scraper-API@main/json/data.json",
+ "https://raw.githubusercontent.com/fdciabdul/Vpngate-Scraper-API/main/json/data.json"
 ];
 const T1=new Set(["JP","HK","TW","SG","KR","MO"]),T2=new Set(["US","CA","AU","NZ","MY","TH","VN"]),PORTS=new Set([443,995,993,8443,80,465]);
 let nodes=[],deferredPrompt=null;
@@ -84,20 +87,52 @@ function parseCSV(text){
  }
  return out.sort((a,b)=>b.score-a.score);
 }
-async function load(){
- $("status").textContent="正在自动搜寻节点…";
- for(const url of SOURCES){
-  try{
-   const r=await fetch(url,{cache:"no-store"}); if(!r.ok)continue;
-   const parsed=parseCSV(await r.text()); if(!parsed.length)continue;
-   nodes=parsed; localStorage.setItem("telelink-nodes",JSON.stringify({t:Date.now(),nodes}));
-   $("status").textContent="已更新 "+new Date().toLocaleTimeString()+" · 共 "+nodes.length+" 个节点";
-   buildCountries(); render(); return;
-  }catch(e){}
+function parseJSON(text){
+ let data; try{data=JSON.parse(text)}catch(e){return[]}
+ let arr=Array.isArray(data)?data:(data.servers||[]);
+ if(arr.length&&arr[0]&&Array.isArray(arr[0].servers))arr=arr.flatMap(x=>x.servers||[]);
+ const seen=new Set(),out=[];
+ for(const c of arr){
+  const b64=c.openvpn_configdata_base64||c.OpenVPN_ConfigData_Base64||""; if(!b64)continue;
+  let ovpn=""; try{ovpn=atob(b64)}catch(e){continue}
+  let host=c.ip||"",port=443,proto="TCP";
+  for(const l of ovpn.split(/\r?\n/)){const q=l.trim().split(/\s+/);
+   if(q[0]==="proto"&&q[1])proto=q[1].toLowerCase().includes("udp")?"UDP":"TCP";
+   if(q[0]==="remote"&&q[1]){host=q[1];if(q[2]&&+q[2]>0&&+q[2]<65536)port=+q[2];if(q[3])proto=q[3].toLowerCase().includes("udp")?"UDP":"TCP"}}
+  if(!host)continue; const id=host+"_"+port+"_"+proto; if(seen.has(id))continue; seen.add(id);
+  const n={host:c.hostname||host,ip:host,port,proto,country:c.country_long||c.countrylong||c.country_short||"",cc:(c.country_short||c.countryshort||"--").toUpperCase(),
+   ping:parseInt(c.ping)||999,speed:parseInt(c.speed)||0,sessions:parseInt(c.num_vpn_sessions||c.numvpnsessions)||0,op:c.operator||"Volunteer",b64};
+  n.score=score(n); out.push(n);
  }
- const cached=localStorage.getItem("telelink-nodes");
- if(cached){const d=JSON.parse(cached);nodes=d.nodes;$("status").textContent="网络拉取失败，显示 "+new Date(d.t).toLocaleString()+" 的缓存 "+nodes.length+" 个";buildCountries();render()}
- else $("status").textContent="拉取失败，请检查网络后点刷新。";
+ return out.sort((a,b)=>b.score-a.score);
+}
+function parseAny(text){const t=text.trim();return t.startsWith("[")||t.startsWith("{")?parseJSON(t):parseCSV(t)}
+async function fetchSource(url){
+ const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),10000);
+ try{
+  const r=await fetch(url,{cache:"no-store",signal:ctl.signal});
+  if(!r.ok)throw new Error("HTTP "+r.status);
+  const parsed=parseAny(await r.text());
+  if(!parsed.length)throw new Error("empty");
+  return parsed;
+ }finally{clearTimeout(timer)}
+}
+async function load(){
+ // show cache instantly, never leave a blank spinner
+ try{
+  const cached=localStorage.getItem("telelink-nodes");
+  if(cached&&!nodes.length){const d=JSON.parse(cached);if(d.nodes&&d.nodes.length){nodes=d.nodes;buildCountries();render()}}
+ }catch(e){}
+ $("status").textContent=nodes.length?"正在更新节点…（已显示缓存 "+nodes.length+" 个）":"正在自动搜寻节点…（多镜像并行，10 秒超时）";
+ try{
+  // race all mirrors in parallel: first success wins, a hung/blocked mirror cannot stall the page
+  nodes=await Promise.any(SOURCES.map(fetchSource));
+  try{localStorage.setItem("telelink-nodes",JSON.stringify({t:Date.now(),nodes}))}catch(e){}
+  $("status").textContent="已更新 "+new Date().toLocaleTimeString()+" · 共 "+nodes.length+" 个节点";
+  buildCountries(); render(); return;
+ }catch(e){}
+ if(nodes.length)$("status").textContent="更新失败，继续显示缓存 "+nodes.length+" 个节点。点刷新重试。";
+ else $("status").textContent="拉取失败：所有镜像都连不上。请换网络（关/开代理）后点刷新。";
 }
 function buildCountries(){
  const cur=$("country").value,cs=[...new Set(nodes.map(n=>n.cc))].sort();
@@ -113,7 +148,7 @@ function render(){
   '<div class="meta">'+esc(n.ip)+" · 会话 "+n.sessions+" · "+esc(n.op)+"</div></div>"+
   '<div class="score">'+n.score+"<small>分</small></div></div>"+
   '<div class="actions"><button class="primary" onclick="exportOvpn('+idx+')">导出 .ovpn</button>'+
-  '<button onclick="copyOvpn('+idx+')">复制配置</button></div></div>"}).join("")
+  '<button onclick="copyOvpn('+idx+')">复制配置</button></div></div>'}).join("")
   ||'<div class="card">没有符合条件的节点。</div>';
 }
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
