@@ -35,7 +35,7 @@ input{flex:1;min-width:130px}
 <body>
 <header>
 <h1>TeleLink 节点</h1>
-<div class="sub">自动搜寻 VPNGate 节点 · 电信亲和打分 · 导出 .ovpn / Clash(mihomo) 配置<br>VPNGate 是 OpenVPN，小火箭/v2rayN 不支持；URnetwork 节点是 HTTP/SOCKS5/WireGuard，可直接导入小火箭/v2rayN（见下方转换器）。添加到主屏幕长期用，不用签名、不过期。</div>
+<div class="sub">自动搜寻 VPNGate 节点 · 电信亲和打分 · 导出 .ovpn（给 OpenVPN Connect）/ Clash YAML（给 mihomo≥1.19.34，勿把 .ovpn 粘进 Clash）<br>VPNGate 是 OpenVPN，小火箭/v2rayN 不支持；URnetwork 节点是 HTTP/SOCKS5/WireGuard，可直接导入小火箭/v2rayN（见下方转换器）。添加到主屏幕长期用，不用签名、不过期。</div>
 <div class="row">
 <button class="primary" id="refresh">↻ 刷新节点</button>
 <select id="country"><option value="">全部国家</option></select>
@@ -45,6 +45,12 @@ input{flex:1;min-width:130px}
 <div id="status">正在自动搜寻…</div>
 </header>
 <div id="install"></div>
+<section class="card">
+<b>订阅（稳定入口 · 每 30 分钟自动保鲜）</b>
+<div class="meta">地址不变、内容自动更新：打分 + 实测探活重排的 Top 20 节点，含自动选线组，挂了自动切。Clash Meta/mihomo ≥1.19.34 把地址加为订阅 URL 导入（不要粘贴 .ovpn、不要把订阅内容粘进新建节点）即可，更新间隔设 30–60 分钟。小火箭/v2rayN 不支持 OpenVPN，用下方 UR 转换。</div>
+<div class="actions"><button class="primary" onclick="copySub('clash.yaml')">复制 Clash 订阅</button><button onclick="copySub('singbox.json')">复制 sing-box</button></div>
+<div class="meta" id="subOut" style="white-space:pre-wrap"></div>
+</section>
 <section class="card">
 <b>URnetwork → 小火箭 / v2rayN</b>
 <div class="meta">UR 官方 API 不允许网页跨域调用，网页版不能替你登录拉节点；在安卓版 TeleLink 里登录 UR 生成节点后点「复制小火箭 / v2rayN 导入链接」，或把 UR 代理信息填这里本地生成（不上传）。</div>
@@ -181,9 +187,8 @@ function buildClashYaml(n){
   if(p[0]==="cipher"&&p[1])cipher=p[1];
   if(p[0]==="auth"&&p[1])auth=p[1];}
  const name="TeleLink-"+n.cc+"-"+server+"-"+port;
- let y="mixed-port: 7890\nmode: rule\nlog-level: info\nproxies:\n  - name: \""+name+"\"\n    type: openvpn\n    server: "+server+"\n    port: "+port+"\n    proto: "+proto+"\n"+(/^auth-user-pass/m.test(text)?"    username: vpn\n    password: vpn\n":"")+"    udp: "+(proto==="udp")+"\n";
- if(cipher)y+="    cipher: "+cipher+"\n";
- if(auth)y+="    auth: "+auth+"\n";
+ cipher=cipher||"AES-128-CBC";auth=(auth||"SHA1").toUpperCase();
+ let y="mixed-port: 7890\nallow-lan: false\nmode: rule\nlog-level: info\nipv6: false\nproxies:\n  - name: \""+name+"\"\n    type: openvpn\n    server: "+server+"\n    port: "+port+"\n    proto: "+proto+"\n    udp: "+(proto==="udp")+"\n    username: \"vpn\"\n    password: \"vpn\"\n    cipher: "+cipher+"\n    data-ciphers: ["+cipher+"]\n    data-ciphers-fallback: "+cipher+"\n    auth: "+auth+"\n    comp-lzo: \"no\"\n";
  for(const [tag,key] of [["ca","ca"],["cert","cert"],["key","key"],["tls-auth","tls-auth"],["tls-crypt","tls-crypt"]]){
   const b=ovpnBlock(text,tag); if(b)y+="    "+key+": |\n"+yamlBlock("      ",b)+"\n";}
  y+="proxy-groups:\n  - name: TeleLink\n    type: select\n    proxies: [\""+name+"\", DIRECT]\nrules:\n  - MATCH,TeleLink\n";
@@ -210,6 +215,11 @@ async function urLinks(){
  if(!links.length){$("urOut").textContent="请填 proxy_host、auth_token 和至少一个端口。";return}
  $("urOut").textContent=links.join("\n")+"\n复制后：小火箭打开即识别剪贴板导入；v2rayN 用「从剪贴板导入分享链接」。";
  try{await navigator.clipboard.writeText(links.join("\n"));$("status").textContent="UR 导入链接已复制。"}catch(e){}
+}
+async function copySub(file){
+ const url=new URL("sub/"+file,location.href).href;
+ $("subOut").textContent=url;
+ try{await navigator.clipboard.writeText(url);$("status").textContent="订阅地址已复制："+url}catch(e){}
 }
 $("refresh").onclick=load;
 ["country","proto","q"].forEach(id=>$(id).addEventListener("input",render));
