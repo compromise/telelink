@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TeleLink 节点</title>
+<meta name="theme-color" content="#0b1220">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TeleLink">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#0b1220;color:#e8eef7;padding:env(safe-area-inset-top) 14px calc(20px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;background:rgba(11,18,32,.94);backdrop-filter:blur(8px);padding:14px 0 10px;z-index:2}
+h1{margin:0;font-size:24px}.sub{color:#9fb0c3;font-size:13px;margin-top:4px;line-height:1.5}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+button,select,input{font:inherit;border-radius:10px;border:1px solid #2b3a52;background:#16233a;color:#e8eef7;padding:9px 12px}
+button:active{transform:scale(.98)}button.primary{background:#2563eb;border-color:#2563eb;font-weight:600}
+input{flex:1;min-width:130px}
+#install{display:none;background:#123524;border:1px solid #1f6b45;border-radius:12px;padding:12px;margin:10px 0;line-height:1.6;font-size:14px}
+.card{background:#111c2f;border:1px solid #22334f;border-radius:14px;padding:12px;margin:10px 0}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.score{font-size:26px;font-weight:800;color:#4ade80;min-width:52px;text-align:right}
+.score small{display:block;font-size:11px;color:#9fb0c3;font-weight:400}
+.meta{color:#9fb0c3;font-size:13px;line-height:1.6;word-break:break-all}
+.tag{display:inline-block;background:#1e3a5f;border-radius:999px;padding:2px 8px;font-size:12px;margin-right:4px}
+.actions{display:flex;gap:8px;margin-top:10px}.actions button{flex:1}
+#status{color:#fbbf24;font-size:13px;margin:8px 0;min-height:18px}
+.warn{color:#fca5a5;font-size:12px;line-height:1.6;margin-top:16px}
+</style>
+</head>
+<body>
+<header>
+<h1>TeleLink 节点</h1>
+<div class="sub">自动搜寻 VPNGate 节点 · 电信亲和打分 · 导出 .ovpn 到 OpenVPN Connect<br>添加到主屏幕后像 App 一样长期用，不用签名、不过期。</div>
+<div class="row">
+<button class="primary" id="refresh">↻ 刷新节点</button>
+<select id="country"><option value="">全部国家</option></select>
+<select id="proto"><option value="">全部协议</option><option>TCP</option><option>UDP</option></select>
+<input id="q" type="search" placeholder="搜索 IP / 国家">
+</div>
+<div id="status">正在自动搜寻…</div>
+</header>
+<div id="install"></div>
+<main id="list"></main>
+<p class="warn">注意：节点由志愿者提供，流量经其服务器，不要登录重要账号、不要传敏感资料。网页版无法做本机 TCP 探活，分数按节点上报的延迟/速度与地区、端口计算，仅供排序参考；连不上就换下一个。</p>
+<script>
+const SOURCES=[
+ "https://cdn.jsdelivr.net/gh/GeorgeXie2333/vpngate-list-mirror@latest/data/vpngate.csv",
+ "https://fastly.jsdelivr.net/gh/GeorgeXie2333/vpngate-list-mirror@latest/data/vpngate.csv",
+ "https://gcore.jsdelivr.net/gh/GeorgeXie2333/vpngate-list-mirror@latest/data/vpngate.csv",
+ "https://www.vpngate.net/api/iphone/",
+ "https://download.vpngate.jp/api/iphone/"
+];
+const T1=new Set(["JP","HK","TW","SG","KR","MO"]),T2=new Set(["US","CA","AU","NZ","MY","TH","VN"]),PORTS=new Set([443,995,993,8443,80,465]);
+let nodes=[],deferredPrompt=null;
+const $=id=>document.getElementById(id);
+function score(n){
+ const region=T1.has(n.cc)?24:T2.has(n.cc)?15:6, mbps=n.speed/1e6;
+ const sp=mbps>=100?18:mbps>=40?14:mbps>=15?10:mbps>=5?6:2;
+ const pg=n.ping>=1&&n.ping<=40?14:n.ping<=100?10:n.ping<=180?6:2;
+ const tcp=n.proto==="TCP"?(PORTS.has(n.port)?8:4):0;
+ return Math.min(68,region+sp+pg+tcp);
+}
+function splitLimit(line,limit){const out=[];let rest=line;while(out.length<limit-1){const i=rest.indexOf(",");if(i<0)break;out.push(rest.slice(0,i));rest=rest.slice(i+1)}out.push(rest);return out}
+function parseCSV(text){
+ const seen=new Set(),out=[];
+ for(const raw of text.split(/\r?\n/)){
+  const line=raw.trim(); if(!line||line[0]==="*"||line[0]==="#")continue;
+  const c=splitLimit(line,15); if(c.length<15)continue;
+  const ip=c[1].trim(),b64=c[14].trim(); if(!ip||!b64)continue;
+  let ovpn=""; try{ovpn=atob(b64)}catch(e){continue}
+  let host=ip,port=443,proto="TCP";
+  for(const l of ovpn.split(/\r?\n/)){const p=l.trim().split(/\s+/);
+   if(p[0]==="proto"&&p[1])proto=p[1].toLowerCase().includes("udp")?"UDP":"TCP";
+   if(p[0]==="remote"&&p[1]){host=p[1];if(p[2]&&+p[2]>0&&+p[2]<65536)port=+p[2];if(p[3])proto=p[3].toLowerCase().includes("udp")?"UDP":"TCP"}}
+  const id=host+"_"+port+"_"+proto; if(seen.has(id))continue; seen.add(id);
+  const n={host:c[0]||host,ip:host,port,proto,country:c[5]||c[6],cc:(c[6]||"--").toUpperCase(),
+   ping:parseInt(c[3])||999,speed:parseInt(c[4])||0,sessions:parseInt(c[7])||0,op:c[12]||"Volunteer",b64};
+  n.score=score(n); out.push(n);
+ }
+ return out.sort((a,b)=>b.score-a.score);
+}
+async function load(){
+ $("status").textContent="正在自动搜寻节点…";
+ for(const url of SOURCES){
+  try{
+   const r=await fetch(url,{cache:"no-store"}); if(!r.ok)continue;
+   const parsed=parseCSV(await r.text()); if(!parsed.length)continue;
+   nodes=parsed; localStorage.setItem("telelink-nodes",JSON.stringify({t:Date.now(),nodes}));
+   $("status").textContent="已更新 "+new Date().toLocaleTimeString()+" · 共 "+nodes.length+" 个节点";
+   buildCountries(); render(); return;
+  }catch(e){}
+ }
+ const cached=localStorage.getItem("telelink-nodes");
+ if(cached){const d=JSON.parse(cached);nodes=d.nodes;$("status").textContent="网络拉取失败，显示 "+new Date(d.t).toLocaleString()+" 的缓存 "+nodes.length+" 个";buildCountries();render()}
+ else $("status").textContent="拉取失败，请检查网络后点刷新。";
+}
+function buildCountries(){
+ const cur=$("country").value,cs=[...new Set(nodes.map(n=>n.cc))].sort();
+ $("country").innerHTML='<option value="">全部国家</option>'+cs.map(c=>'<option'+(c===cur?" selected":"")+'>'+c+"</option>").join("");
+}
+function render(){
+ const cc=$("country").value,pr=$("proto").value,q=$("q").value.trim().toLowerCase();
+ const list=nodes.filter(n=>(!cc||n.cc===cc)&&(!pr||n.proto===pr)&&(!q||(n.ip+n.country+n.cc+n.host).toLowerCase().includes(q))).slice(0,100);
+ $("list").innerHTML=list.map((n,i)=>{
+  const idx=nodes.indexOf(n);
+  return '<div class="card"><div class="top"><div><b>'+(i+1)+". "+esc(n.country)+" ("+esc(n.cc)+")</b>"+
+  '<div class="meta"><span class="tag">'+n.proto+" "+n.port+'</span><span class="tag">'+(n.speed/1e6).toFixed(1)+' Mbps</span><span class="tag">上报 '+n.ping+' ms</span></div>'+
+  '<div class="meta">'+esc(n.ip)+" · 会话 "+n.sessions+" · "+esc(n.op)+"</div></div>"+
+  '<div class="score">'+n.score+"<small>分</small></div></div>"+
+  '<div class="actions"><button class="primary" onclick="exportOvpn('+idx+')">导出 .ovpn</button>'+
+  '<button onclick="copyOvpn('+idx+')">复制配置</button></div></div>"}).join("")
+  ||'<div class="card">没有符合条件的节点。</div>';
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function exportOvpn(i){
+ const n=nodes[i],text=atob(n.b64),name="telelink-"+n.cc+"-"+n.ip.replace(/:/g,"-")+"-"+n.port+".ovpn";
+ const file=new File([text],name,{type:"application/x-openvpn-profile"});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){
+  try{await navigator.share({files:[file],title:name});return}catch(e){if(e.name==="AbortError")return}
+ }
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"text/plain"}));a.download=name;a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+async function copyOvpn(i){try{await navigator.clipboard.writeText(atob(nodes[i].b64));$("status").textContent="配置已复制。"}catch(e){$("status").textContent="复制失败，请用导出。"}}
+$("refresh").onclick=load;
+["country","proto","q"].forEach(id=>$(id).addEventListener("input",render));
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredPrompt=e;showInstall()});
+function showInstall(){
+ const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+ if(standalone)return;
+ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+ $("install").style.display="block";
+ $("install").innerHTML=ios
+  ?"📲 <b>装到主屏幕长期用：</b>点 Safari 底部「分享」→「添加到主屏幕」→「添加」。以后点桌面 TeleLink 图标打开，不用签名、不会过期。"
+  :'📲 <b>装到主屏幕长期用：</b> <button class="primary" id="doInstall">安装 TeleLink</button>';
+ const b=$("doInstall"); if(b)b.onclick=async()=>{if(deferredPrompt){deferredPrompt.prompt();await deferredPrompt.userChoice;$("install").style.display="none"}};
+}
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+showInstall(); load(); setInterval(load,15*60*1000);
+</script>
+</body>
+</html>
