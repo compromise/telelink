@@ -1,0 +1,36 @@
+name: subscription
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: subscription
+  cancel-in-progress: true
+jobs:
+  gen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Generate subscription
+        run: python3 tools/gen_subscription.py --top 20 --probe 40
+      - name: Validate with mihomo
+        run: |
+          curl -fsSL -o /tmp/mihomo.gz https://github.com/MetaCubeX/mihomo/releases/download/v1.19.34/mihomo-linux-amd64-v1.19.34.gz
+          gzip -dc /tmp/mihomo.gz > /tmp/mihomo && chmod +x /tmp/mihomo
+          /tmp/mihomo -t -d /tmp -f docs/sub/clash.yaml
+      - name: Commit if changed
+        run: |
+          git config user.name "telelink-bot"
+          git config user.email "telelink-bot@users.noreply.github.com"
+          git add docs/sub/clash.yaml docs/sub/singbox.json docs/sub/nodes.json
+          if git diff --cached --quiet; then
+            echo "no change"
+          else
+            git commit -m "sub: refresh TeleLink subscription"
+            git push
+          fi
