@@ -1,0 +1,42 @@
+name: publish-releases
+on:
+  push:
+    paths: [".github/workflows/publish-releases.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Download staged artifacts and verify hashes
+        run: |
+          set -euo pipefail
+          mkdir -p dist && cd dist
+          curl -fL -o TeleLink-v1-fixed-debug.apk "https://muse.ai/files/1417558968087878/1327222006254772/u8a975q14bk3t9uy1d315xfz/TeleLink-v1-fixed-debug.apk"
+          curl -fL -o TeleLink-v2-debug.apk "https://muse.ai/files/1417558968087878/1673956037442011/9aiv1p7c2vvjpod68ia599r2/TeleLink-v2-debug.apk"
+          curl -fL -o TeleLink-v3-debug.apk "https://muse.ai/files/1417558968087878/1184196651260161/bxzoieohywl4vbluh6f84krg/TeleLink-v3-debug.apk"
+          curl -fL -o TeleLink-unsigned.ipa "https://muse.ai/files/1417558968087878/1976699230404866/zacx3fkjml4lshwpmz2wnsyt/TeleLink-unsigned.ipa"
+          curl -fL -o telelink-v1-source.zip "https://muse.ai/files/1417558968087878/2620188315144814/2p5h8qs7mym0ydb8yuo1oxb1/telelink-v1-source.zip"
+          curl -fL -o telelink-v2-source.zip "https://muse.ai/files/1417558968087878/1813219749788360/cy9aabugf7vq178pm7gesb2g/telelink-v2-source.zip"
+          curl -fL -o telelink-v3-source.zip "https://muse.ai/files/1417558968087878/1473431547735289/8ozeq90ma2myd7ddepk1oy9r/telelink-v3-source.zip"
+          curl -fL -o SHA256SUMS.txt "https://muse.ai/files/1417558968087878/2117559325557385/4177nmnhcnetghv8r24ixlv0/SHA256SUMS.txt"
+          sha256sum -c SHA256SUMS.txt
+          ls -lh
+      - name: Create or update releases
+        run: |
+          set -euo pipefail
+          cd dist
+          mk() {
+            tag="$1"; title="$2"; notes="$3"; shift 3
+            if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              gh release upload "$tag" "$@" --clobber --repo "$GITHUB_REPOSITORY"
+            else
+              gh release create "$tag" "$@" --title "$title" --notes "$notes" --repo "$GITHUB_REPOSITORY"
+            fi
+          }
+          mk v1.0 "TeleLink v1" "Android v1 (auto-search fixed APK) + source. SHA256 in SHA256SUMS.txt." TeleLink-v1-fixed-debug.apk telelink-v1-source.zip SHA256SUMS.txt
+          mk v2.0 "TeleLink v2" "Android v2 (URnetwork integration) + source. SHA256 in SHA256SUMS.txt." TeleLink-v2-debug.apk telelink-v2-source.zip SHA256SUMS.txt
+          mk v3.0 "TeleLink v3" "Android v3 (built-in OpenVPN+WireGuard) + source + unsigned iOS IPA. SHA256 in SHA256SUMS.txt." TeleLink-v3-debug.apk telelink-v3-source.zip TeleLink-unsigned.ipa SHA256SUMS.txt
