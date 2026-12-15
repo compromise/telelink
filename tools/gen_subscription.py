@@ -26,6 +26,11 @@ SOURCES = [
 T1 = {"JP", "HK", "TW", "SG", "KR", "MO"}
 T2 = {"US", "CA", "AU", "NZ", "MY", "TH", "VN"}
 PORTS = {443, 995, 993, 8443, 80, 465}
+# 219.100.37.0/24: whole segment times out on China Telecom (user phone
+# 2026-12-15/16, all TL nodes) though TCP-probe OK from GitHub Actions.
+# Probe vantage != user network, so hard-exclude known-dead segments.
+BLOCKED_PREFIXES = ("219.100.37.",)
+MAX_PER_24 = 2  # one operator segment must not flood the subscription
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "sub"
 
@@ -162,6 +167,7 @@ def probe_one(n, tries=3, timeout=3.0):
 
 
 def rerank(nodes, probe_n):
+    probe_n = max(probe_n, len(nodes))  # probe all: top-40 pool was one segment
     head, tail = nodes[:probe_n], nodes[probe_n:]
     with concurrent.futures.ThreadPoolExecutor(max_workers=20) as ex:
         head = list(ex.map(probe_one, head))
@@ -173,7 +179,8 @@ def rerank(nodes, probe_n):
               "unreliable (proxy intercept?); keeping estimated-score order")
         for n in head:
             n["probe_suspect"] = True
-        return head + tail
+        # still apply load tier: overloaded AUTH_FAILED regardless of RTT
+        return sorted(head, key=lambda n: (0 if n.get("sessions",0)<=30 else 1 if n.get("sessions",0)<=50 else 2, -n["score"])) + tail
     def key(n):
         # reachable first; overloaded nodes (sessions>50) AUTH_FAILED in
         # 2026-12-16 laptop dial test despite low RTT, so load tier beats RTT.
@@ -365,9 +372,24 @@ def main():
     ap.add_argument("--no-probe", action="store_true")
     args = ap.parse_args()
     nodes, source = fetch()
+    nodes = [n for n in nodes if not n["ip"].startswith(BLOCKED_PREFIXES)]
     if not args.no_probe:
         nodes = rerank(nodes, args.probe)
-    top = nodes[:args.top]
+    top, per24 = [], {}
+    for n in nodes:  # diversify: cap per /24, skip overloaded if possible
+        seg = ".".join(n["ip"].split(".")[:3])
+        if per24.get(seg, 0) >= MAX_PER_24:
+            continue
+        per24[seg] = per24.get(seg, 0) + 1
+        top.append(n)
+        if len(top) >= args.top:
+            break
+    if len(top) < args.top:  # backfill ignoring cap rather than ship short
+        for n in nodes:
+            if n not in top:
+                top.append(n)
+            if len(top) >= args.top:
+                break
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     ur = ur_fallback()
     OUT.mkdir(parents=True, exist_ok=True)
