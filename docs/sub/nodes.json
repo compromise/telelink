@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-19T09:50:08Z",
+ "generated_at": "2026-12-19T15:20:08Z",
  "source": "https://cdn.jsdelivr.net/gh/GeorgeXie2333/vpngate-list-mirror@latest/data/vpngate.csv",
  "total_nodes": 82,
  "subscription_nodes": 20,
@@ -7,19 +7,19 @@
  "ranking": "telecom-affinity score (/68) + TCP probe RTT/loss from generator host; not measured on China Telecom",
  "nodes": [
   {
-   "cc": "JP",
-   "country": "Japan",
-   "ip": "61.11.157.161",
-   "port": 1542,
+   "cc": "KR",
+   "country": "Korea Republic of",
+   "ip": "211.204.109.121",
+   "port": 995,
    "proto": "TCP",
-   "ping": 65,
-   "speed": 45035688,
-   "sessions": 2,
-   "score": 52,
-   "probe_rtt_ms": 120.3,
+   "ping": 31,
+   "speed": 95755217,
+   "sessions": 16,
+   "score": 60,
+   "probe_rtt_ms": 125.9,
    "probe_loss": 0.0,
    "probe_suspect": null,
-   "name": "TL01-JP-TCP1542-120ms-61.11.157.161"
+   "name": "TL01-KR-TCP995-125ms-211.204.109.121"
   },
   {
    "cc": "KR",
@@ -31,40 +31,10 @@
    "speed": 26692547,
    "sessions": 20,
    "score": 56,
-   "probe_rtt_ms": 128.3,
+   "probe_rtt_ms": 129.1,
    "probe_loss": 0.0,
    "probe_suspect": null,
-   "name": "TL02-KR-TCP995-128ms-221.141.72.58"
-  },
-  {
-   "cc": "KR",
-   "country": "Korea Republic of",
-   "ip": "121.160.178.247",
-   "port": 1903,
-   "proto": "TCP",
-   "ping": 29,
-   "speed": 334217601,
-   "sessions": 29,
-   "score": 60,
-   "probe_rtt_ms": 132.1,
-   "probe_loss": 0.0,
-   "probe_suspect": null,
-   "name": "TL03-KR-TCP1903-132ms-121.160.178.247"
-  },
-  {
-   "cc": "JP",
-   "country": "Japan",
-   "ip": "60.73.48.68",
-   "port": 1680,
-   "proto": "TCP",
-   "ping": 5,
-   "speed": 94962428,
-   "sessions": 10,
-   "score": 56,
-   "probe_rtt_ms": 135.2,
-   "probe_loss": 0.0,
-   "probe_suspect": null,
-   "name": "TL04-JP-TCP1680-135ms-60.73.48.68"
+   "name": "TL02-KR-TCP995-129ms-221.141.72.58"
   },
   {
    "cc": "KR",
@@ -76,10 +46,40 @@
    "speed": 179984214,
    "sessions": 29,
    "score": 64,
-   "probe_rtt_ms": 137.8,
+   "probe_rtt_ms": 130.9,
    "probe_loss": 0.0,
    "probe_suspect": null,
-   "name": "TL05-KR-TCP995-137ms-119.193.158.31"
+   "name": "TL03-KR-TCP995-130ms-119.193.158.31"
+  },
+  {
+   "cc": "JP",
+   "country": "Japan",
+   "ip": "60.73.48.68",
+   "port": 1680,
+   "proto": "TCP",
+   "ping": 5,
+   "speed": 94962428,
+   "sessions": 10,
+   "score": 56,
+   "probe_rtt_ms": 133.2,
+   "probe_loss": 0.0,
+   "probe_suspect": null,
+   "name": "TL04-JP-TCP1680-133ms-60.73.48.68"
+  },
+  {
+   "cc": "JP",
+   "country": "Japan",
+   "ip": "126.60.212.141",
+   "port": 1244,
+   "proto": "TCP",
+   "ping": 5,
+   "speed": 96116630,
+   "sessions": 23,
+   "score": 56,
+   "probe_rtt_ms": 133.6,
+   "probe_loss": 0.0,
+   "probe_suspect": null,
+   "name": "TL05-JP-TCP1244-133ms-126.60.212.141"
   },
   {
    "cc": "JP",
@@ -91,25 +91,25 @@
    "speed": 908059015,
    "sessions": 9,
    "score": 60,
-   "probe_rtt_ms": 139.8,
+   "probe_rtt_ms": 138.7,
    "probe_loss": 0.0,
    "probe_suspect": null,
-   "name": "TL06-JP-TCP1811-139ms-14.132.54.4"
+   "name": "TL06-JP-TCP1811-138ms-14.132.54.4"
   },
   {
    "cc": "JP",
    "country": "Japan",
-   "ip": "61.211.1.60",
-   "port": 1870,
+   "ip": "61.11.157.161",
+   "port": 1542,
    "proto": "TCP",
-   "ping": 40,
-   "speed": 281971665,
-   "sessions": 8,
-   "score": 60,
-   "probe_rtt_ms": 150.3,
+   "ping": 65,
+   "speed": 45035688,
+   "sessions": 2,
+   "score": 52,
+   "probe_rtt_ms": 145.8,
    "probe_loss": 0.0,
    "probe_suspect": null,
-   "name": "TL07-JP-TCP1870-150ms-61.211.1.60"
+   "name": "TL07-JP-TCP1542-145ms-61.11.157.161"
   },
   {
    "cc": "JP",
@@ -121,10 +121,40 @@
    "speed": 5266060,
    "sessions": 12,
    "score": 44,
-   "probe_rtt_ms": 204.0,
+   "probe_rtt_ms": 146.7,
    "probe_loss": 0.0,
    "probe_suspect": null,
-   "name": "TL08-JP-TCP1412-204ms-43.233.105.3"
+   "name": "TL08-JP-TCP1412-146ms-43.233.105.3"
+  },
+  {
+   "cc": "JP",
+   "country": "Japan",
+   "ip": "61.211.1.60",
+   "port": 1870,
+   "proto": "TCP",
+   "ping": 40,
+   "speed": 281971665,
+   "sessions": 8,
+   "score": 60,
+   "probe_rtt_ms": 147.9,
+   "probe_loss": 0.0,
+   "probe_suspect": null,
+   "name": "TL09-JP-TCP1870-147ms-61.211.1.60"
+  },
+  {
+   "cc": "JP",
+   "country": "Japan",
+   "ip": "116.94.21.127",
+   "port": 1905,
+   "proto": "TCP",
+   "ping": 17,
+   "speed": 61633979,
+   "sessions": 2,
+   "score": 56,
+   "probe_rtt_ms": 154.7,
+   "probe_loss": 0.0,
+   "probe_suspect": null,
+   "name": "TL10-JP-TCP1905-154ms-116.94.21.127"
   },
   {
    "cc": "RU",
@@ -136,10 +166,10 @@
    "speed": 32036408,
    "sessions": 0,
    "score": 30,
-   "probe_rtt_ms": 211.3,
+   "probe_rtt_ms": 212.3,
    "probe_loss": 0.0,
    "probe_suspect": null,
-   "name": "TL09-RU-TCP1597-211ms-5.149.223.233"
+   "name": "TL11-RU-TCP1597-212ms-5.149.223.233"
   },
   {
    "cc": "JP",
@@ -151,40 +181,40 @@
    "speed": 229097777,
    "sessions": 47,
    "score": 60,
-   "probe_rtt_ms": 112.1,
+   "probe_rtt_ms": 110.6,
    "probe_loss": 0.0,
    "probe_suspect": null,
-   "name": "TL10-JP-TCP1918-112ms-139.101.173.133"
+   "name": "TL12-JP-TCP1918-110ms-139.101.173.133"
   },
   {
-   "cc": "JP",
-   "country": "Japan",
-   "ip": "153.185.220.222",
-   "port": 1511,
+   "cc": "KR",
+   "country": "Korea Republic of",
+   "ip": "58.120.113.186",
+   "port": 1288,
    "proto": "TCP",
-   "ping": 14,
-   "speed": 172232779,
-   "sessions": 48,
+   "ping": 32,
+   "speed": 385437921,
+   "sessions": 49,
    "score": 60,
-   "probe_rtt_ms": 118.3,
+   "probe_rtt_ms": 124.9,
    "probe_loss": 0.0,
    "probe_suspect": null,
-   "name": "TL11-JP-TCP1511-118ms-153.185.220.222"
+   "name": "TL13-KR-TCP1288-124ms-58.120.113.186"
   },
   {
-   "cc": "JP",
-   "country": "Japan",
-   "ip": "36.8.106.88",
-   "port": 1384,
+   "cc": "KR",
+   "country": "Korea Republic of",
+   "ip": "211.178.136.36",
+   "port": 995,
    "proto": "TCP",
-   "ping": 8,
-   "speed": 223531972,
-   "sessions": 50,
+   "ping": 33,
+   "speed": 82320587,
+   "sessions": 31,
    "score": 60,
-   "probe_rtt_ms": 131.4,
+   "probe_rtt_ms": 127.8,
    "probe_loss": 0.0,
    "probe_suspect": null,
-   "name": "TL12-JP-TCP1384-131ms-36.8.106.88"
+   "name": "TL14-KR-TCP995-127ms-211.178.136.36"
   },
   {
    "cc": "KR",
@@ -196,10 +226,10 @@
    "speed": 788842616,
    "sessions": 44,
    "score": 60,
-   "probe_rtt_ms": 131.5,
+   "probe_rtt_ms": 133.8,
    "probe_loss": 0.0,
    "probe_suspect": null,
-   "name": "TL13-KR-TCP1551-131ms-59.15.129.198"
+   "name": "TL15-KR-TCP1551-133ms-59.15.129.198"
   },
   {
    "cc": "JP",
@@ -211,10 +241,10 @@
    "speed": 345016267,
    "sessions": 45,
    "score": 60,
-   "probe_rtt_ms": 134.8,
+   "probe_rtt_ms": 135.8,
    "probe_loss": 0.0,
    "probe_suspect": null,
-   "name": "TL14-JP-TCP1287-134ms-126.214.203.87"
+   "name": "TL16-JP-TCP1287-135ms-126.214.203.87"
   },
   {
    "cc": "KR",
@@ -226,10 +256,10 @@
    "speed": 459820916,
    "sessions": 33,
    "score": 64,
-   "probe_rtt_ms": 137.6,
+   "probe_rtt_ms": 139.5,
    "probe_loss": 0.0,
    "probe_suspect": null,
-   "name": "TL15-KR-TCP995-137ms-218.155.71.59"
+   "name": "TL17-KR-TCP995-139ms-218.155.71.59"
   },
   {
    "cc": "JP",
@@ -241,55 +271,10 @@
    "speed": 130478483,
    "sessions": 35,
    "score": 60,
-   "probe_rtt_ms": 138.6,
+   "probe_rtt_ms": 140.6,
    "probe_loss": 0.0,
    "probe_suspect": null,
-   "name": "TL16-JP-TCP1676-138ms-211.14.226.154"
-  },
-  {
-   "cc": "JP",
-   "country": "Japan",
-   "ip": "60.71.44.227",
-   "port": 1917,
-   "proto": "TCP",
-   "ping": 20,
-   "speed": 52370067,
-   "sessions": 34,
-   "score": 56,
-   "probe_rtt_ms": 149.0,
-   "probe_loss": 0.0,
-   "probe_suspect": null,
-   "name": "TL17-JP-TCP1917-149ms-60.71.44.227"
-  },
-  {
-   "cc": "JP",
-   "country": "Japan",
-   "ip": "113.158.224.228",
-   "port": 1791,
-   "proto": "TCP",
-   "ping": 12,
-   "speed": 82534208,
-   "sessions": 31,
-   "score": 56,
-   "probe_rtt_ms": 154.8,
-   "probe_loss": 0.0,
-   "probe_suspect": null,
-   "name": "TL18-JP-TCP1791-154ms-113.158.224.228"
-  },
-  {
-   "cc": "KR",
-   "country": "Korea Republic of",
-   "ip": "182.209.110.210",
-   "port": 995,
-   "proto": "TCP",
-   "ping": 37,
-   "speed": 726403888,
-   "sessions": 47,
-   "score": 64,
-   "probe_rtt_ms": 160.2,
-   "probe_loss": 0.0,
-   "probe_suspect": null,
-   "name": "TL19-KR-TCP995-160ms-182.209.110.210"
+   "name": "TL18-JP-TCP1676-140ms-211.14.226.154"
   },
   {
    "cc": "KR",
@@ -301,10 +286,25 @@
    "speed": 774767924,
    "sessions": 49,
    "score": 64,
-   "probe_rtt_ms": 162.2,
+   "probe_rtt_ms": 158.3,
    "probe_loss": 0.0,
    "probe_suspect": null,
-   "name": "TL20-KR-TCP995-162ms-116.47.77.23"
+   "name": "TL19-KR-TCP995-158ms-116.47.77.23"
+  },
+  {
+   "cc": "KR",
+   "country": "Korea Republic of",
+   "ip": "182.209.110.210",
+   "port": 995,
+   "proto": "TCP",
+   "ping": 37,
+   "speed": 726403888,
+   "sessions": 47,
+   "score": 64,
+   "probe_rtt_ms": 162.8,
+   "probe_loss": 0.0,
+   "probe_suspect": null,
+   "name": "TL20-KR-TCP995-162ms-182.209.110.210"
   }
  ]
 }
